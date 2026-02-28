@@ -1,0 +1,65 @@
+package com.example.cs.service;
+
+import java.util.List;
+
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+
+import com.example.cs.dto.ComplaintRequest;
+import com.example.cs.exception.ResourceNotFoundException;
+import com.example.cs.model.Complaint;
+import com.example.cs.model.User;
+import com.example.cs.repository.ComplaintHistoryRepository;
+import com.example.cs.repository.ComplaintRepository;
+import com.example.cs.repository.UserRepository;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class ComplaintService {
+
+	private final ComplaintRepository complaintRepository;
+	private final ComplaintHistoryRepository complaintHistoryRepository;
+	private final UserRepository userRepository;
+	
+	//get currently logged in User
+	private User getCurrentUser(){
+		String email = SecurityContextHolder.getContext().getAuthentication().getName();
+		return userRepository.findByEmail(email).orElseThrow(() -> new ResourceNotFoundException("User Not Found"));
+	}
+	
+	//Student Raise a complaint
+	private Complaint raiseComplaint(ComplaintRequest request) {
+		User student = getCurrentUser();
+		
+		Complaint complaint = Complaint.builder()
+				.Student(student)
+				.title(request.getTitle())
+				.description(request.getDescription())
+				.category(Complaint.Category.valueOf(request.getCategory().toUpperCase()))
+				.priority(Complaint.Priority.valueOf(request.getPriority().toUpperCase()))
+				.build();
+		
+		return complaintRepository.save(complaint);
+	}
+	
+	//student views their own complaint
+	
+	public List<Complaint> getMyComplainst(){
+		User student = getCurrentUser();
+		return complaintRepository.findByStudentOrderByCreatedAtDesc(student);
+	}
+	
+	//Students views specific complaint
+	
+	public Complaint getComplaintById(Long id){
+		return complaintRepository.findById(id)
+				.orElseThrow(()-> new ResourceNotFoundException("Complaint Not Found"));
+	}
+	
+	public List<Complaint> getAllComplaints(){
+		return complaintRepository.findAllByOrderByCreatedAtDesc();
+	}
+	
+}

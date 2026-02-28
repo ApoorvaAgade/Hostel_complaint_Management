@@ -1,0 +1,5 @@
+package com.example.cs.config;
+
+public class SecurityConfig {
+
+}
